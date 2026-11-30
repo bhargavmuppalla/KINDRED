@@ -8,6 +8,8 @@ const errors: Record<string, string> = {
   missing: "Enter your email and password.",
   credentials: "Check your email and password and make sure your account is confirmed.",
   unavailable: "Sign-in is temporarily unavailable. Try again in a moment.",
+  selection: "That selection expired. Refresh the page and try again.",
+  update: "The movie update failed. Try again in a moment.",
   "movie-update": "The movie update failed. Try again in a moment.",
   "sign-out": "Sign-out failed. Try again in a moment.",
 };

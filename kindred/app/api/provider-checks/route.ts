@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type RecordData = Record<string, unknown>;
 
@@ -91,11 +92,20 @@ export async function POST(request: Request) {
         if (!agent || agent.includes("maintainer@example.com")) {
           return respond({ error: "Set MUSICBRAINZ_USER_AGENT with a maintainer contact" }, 503);
         }
+        const admin = createAdminClient();
+        if (!admin) return respond({ error: "MusicBrainz permit unavailable" }, 503);
+        const permit = await admin.rpc("take_musicbrainz_permit");
+        if (permit.error) return respond({ error: "MusicBrainz permit unavailable" }, 503);
+        if (!permit.data) return respond({ error: "MusicBrainz is busy. Try again shortly." }, 429);
         const url = new URL("https://musicbrainz.org/ws/2/recording");
         url.search = new URLSearchParams({ query: 'recording:"Hey Jude"', fmt: "json", limit: "5" }).toString();
-        return verified(await check("recording search", url, (data) => names(rows(data, "recordings"), "title"), {
-          "User-Agent": agent,
-        }));
+        try {
+          return verified(await check("recording search", url, (data) => names(rows(data, "recordings"), "title"), {
+            "User-Agent": agent,
+          }));
+        } finally {
+          await admin.rpc("finish_musicbrainz_permit", { held_permit: permit.data });
+        }
       }
       case "geoapify": {
         const key = process.env.GEOAPIFY_API_KEY;

@@ -1,5 +1,5 @@
 # Kindred
 
-Kindred is an app for discovering movies, nearby restaurants, and songs. Its recommendations are based on what people with similar ratings enjoyed.
+Kindred brings movies, nearby restaurants, and songs into one place. Browse popular movies, search for movies or recordings, or find U.S. restaurants by ZIP code, city, or device location.
 
-The app is in development. The planned experience lets you search across all three categories, find restaurants using a ZIP code or device location, and rate or save discoveries.
+Sign in to rate items or save them for later. Within each category, Kindred recommends unrated items people with similar ratings enjoyed and explains the match. Restaurant recommendations stay within the current search area.

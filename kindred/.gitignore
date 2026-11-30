@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Local development notes
 /dev-notes.local.md
+
+# Supabase CLI local state
+/supabase/.temp/
