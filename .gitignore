@@ -1,0 +1,15 @@
+# Installed dependencies
+node_modules/
+
+# Local credentials and deployment metadata
+.env*
+!.env.example
+.vercel/
+*.pem
+
+# Local editor settings and development notes
+/.vscode/
+*.local.md
+
+# macOS metadata
+.DS_Store
