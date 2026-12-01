@@ -1,30 +1,40 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Navigation } from "./discover/navigation";
-
-const destinations = [
-  { href: "/movies", title: "Movies", description: "Browse popular movies or search by title." },
-  { href: "/food", title: "Food", description: "Find nearby restaurants by ZIP code, city, or device location." },
-  { href: "/songs", title: "Songs", description: "Look up recordings by title or artist." },
-];
+import { categories } from "@/lib/providers/types";
+import { Navigation, sections } from "./discover/navigation";
 
 export default function Home() {
   return (
     <>
       <Navigation />
-      <main className="mx-auto w-full max-w-6xl space-y-8 px-4 py-12 sm:px-6">
-        <div className="max-w-xl space-y-3">
-          <h1 className="text-4xl font-bold sm:text-5xl">Movies, food, and songs</h1>
-          <p className="text-lg">Rate what you try and get recommendations from people who share your taste.</p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {destinations.map(({ href, title, description }) => (
-            <Link key={href} href={href} prefetch={false}
-              className="space-y-2 rounded-xl border border-zinc-300 p-5 hover:border-foreground dark:border-zinc-700">
-              <h2 className="text-xl font-semibold">{title}</h2>
-              <p>{description}</p>
-            </Link>
-          ))}
-        </div>
+      <main id="main-content" className="site-shell home-main">
+        <section className="home-hero" aria-labelledby="home-title">
+          <div className="hero-copy">
+            <h1 id="home-title">Good taste <em>looks familiar.</em></h1>
+            <p>Find movies, meals, and music you’ll love with picks from people who like what you like.</p>
+            <Link href="#browse" className="button button-primary">Explore Kindred <span aria-hidden="true" className="ml-2">↓</span></Link>
+          </div>
+          <figure className="hero-art">
+            <Image src="/kindred-pointing.webp" alt="Three Spider-Men point at each other in the Spider-Man pointing meme."
+              width={800} height={735} sizes="(max-width: 530px) 85vw, (max-width: 700px) 450px, (max-width: 1050px) 43vw, 448px" preload />
+          </figure>
+        </section>
+        <section className="mt-9 space-y-4" aria-labelledby="browse">
+          <h2 id="browse" className="category-heading">What are you into?</h2>
+          <div className="category-grid">
+            {categories.map(category => {
+              const section = sections[category];
+              return (
+                <Link key={category} href={`/${category}`} prefetch={false} className={`category-card category-${category}`}>
+                  <span className="category-symbol" aria-hidden="true">{section.mark}</span>
+                  <span className="category-arrow" aria-hidden="true">↗</span>
+                  <h3>{section.title}</h3>
+                  <p>{section.description}</p>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
       </main>
     </>
   );

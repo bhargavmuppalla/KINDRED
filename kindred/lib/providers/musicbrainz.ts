@@ -6,7 +6,7 @@ function song(row: Fields): Item | null {
   const id = text(row.provider_id);
   const title = text(row.title);
   if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) || !title) return null;
-  return { category: "songs", provider_id: id, title, detail: text(row.artist), source: `https://musicbrainz.org/recording/${id}` };
+  return { category: "songs", provider_id: id, title, taste: text(row.artist), detail: text(row.artist), source: `https://musicbrainz.org/recording/${id}` };
 }
 
 export async function getSongsById(ids: string[]) {

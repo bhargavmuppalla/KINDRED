@@ -53,11 +53,23 @@ export async function findRestaurants(center: Point, radius = restaurantRadius, 
       const place = record(properties);
       const title = text(place.name), provider_id = text(place.place_id);
       return title && provider_id && provider_id.length <= 255
-        ? [{ category: "food" as const, provider_id, title, detail: text(place.formatted) }]
+        ? [{ category: "food" as const, provider_id, title, detail: text(place.formatted),
+            taste: Array.isArray(place.categories) ? place.categories.find((category): category is string => typeof category === "string" && category.startsWith("catering.restaurant.")) : undefined }]
         : [];
     });
     return { status: "ok", items: [...new Map(items.map(item => [item.provider_id, item])).values()] };
   } catch {
     return { status: "unavailable" };
+  }
+}
+
+export async function getRestaurant(id: string): Promise<Item | null> {
+  try {
+    const data = await request("v2/place-details", { id, features: "details" });
+    const place = record(records(data.features)[0]?.properties);
+    const title = text(place.name);
+    return title ? { category: "food", provider_id: id, title, detail: text(place.formatted) } : null;
+  } catch {
+    return null;
   }
 }

@@ -10,7 +10,9 @@ function signature(body: string) {
 
 export function signSelection(item: Item, userId: string, path: string) {
   const body = Buffer.from(JSON.stringify({
-    category: item.category, providerId: item.provider_id, userId, path, expires: Date.now() + lifetime,
+    category: item.category, providerId: item.provider_id, userId, path,
+    taste: userId === "guest" ? item.taste?.slice(0, 150) : undefined,
+    expires: Date.now() + lifetime * (userId === "guest" ? 24 * 365 : 1),
   })).toString("base64url");
   const signed = signature(body);
   return signed ? `${body}.${signed.toString("base64url")}` : null;
@@ -25,7 +27,7 @@ export function readSelection(value: string, userId: string) {
 
   try {
     const selection = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as {
-      category: Category; providerId: string; userId: string; path: string; expires: number;
+      category: Category; providerId: string; userId: string; path: string; expires: number; taste?: string;
     };
     const path = new URL(selection.path, "https://kindred.invalid");
     if (selection.userId !== userId || selection.expires < Date.now() ||

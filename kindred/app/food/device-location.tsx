@@ -36,7 +36,7 @@ export function DeviceLocation() {
       <input type="hidden" name="mode" value="device" />
       <input ref={lat} type="hidden" name="lat" />
       <input ref={lon} type="hidden" name="lon" />
-      <button type="button" disabled={loading} onClick={locate} className="min-h-11 rounded-lg border px-4 py-2">
+      <button type="button" disabled={loading} onClick={locate} className="button">
         {loading ? "Getting location…" : "Use my location"}
       </button>
       {message && <p role="status">{message}</p>}

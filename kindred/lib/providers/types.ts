@@ -8,6 +8,7 @@ export type Item = {
   provider_id: string;
   title: string;
   detail?: string;
+  taste?: string;
   source?: string;
 };
 

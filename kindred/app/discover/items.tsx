@@ -44,7 +44,7 @@ async function itemStates(session: Session, items: Item[]) {
 
 export function Credits({ category }: { category: Category }) {
   return (
-    <footer className="space-y-2 border-t border-zinc-300 pt-4 text-sm">
+    <footer className="space-y-2 border-t border-line pt-4 text-sm text-muted">
       <h2 className="font-semibold">Credits</h2>
       {category === "movies" && (
         <>
@@ -62,7 +62,7 @@ export async function ItemList({ items, session, path, explanations }: {
   items: Item[]; session: Session | null; path: string; explanations?: Map<string, string>;
 }) {
   const states = session ? await itemStates(session, items) : null;
-  const choiceClass = "min-h-11 rounded-lg border border-zinc-400 px-3 py-2 text-sm aria-pressed:bg-foreground aria-pressed:text-background";
+  const choiceClass = "button";
 
   return (
     <>
@@ -73,11 +73,11 @@ export async function ItemList({ items, session, path, explanations }: {
           const state = states?.get(item.provider_id);
           const selection = session && states && signSelection(item, session.userId, path);
           return (
-            <li key={item.provider_id} className="min-w-0 space-y-3 rounded-xl border border-zinc-300 p-4 dark:border-zinc-700">
+            <li key={item.provider_id} className="surface result-card space-y-3">
               <h3 className="break-words text-lg font-semibold">
                 {item.source ? <a className="hover:underline" href={item.source}>{item.title}</a> : item.title}
               </h3>
-              {item.detail && <p className="break-words text-sm">{item.detail}</p>}
+              {item.detail && <p className="break-words text-sm text-muted">{item.detail}</p>}
               {explanations?.has(item.provider_id) && <p className="text-sm">{explanations.get(item.provider_id)}</p>}
               {selection && (
                 <form action={updateItem} className="space-y-2">

@@ -8,9 +8,11 @@ import { discoverMovies, getTmdbMovie } from "@/lib/providers/tmdb";
 import { record, text, type Category, type Item, type Result } from "@/lib/providers/types";
 import { createSupabaseClient } from "@/lib/supabase/server";
 import { Credits, ItemList, type Session } from "./items";
+import { GuestFlow } from "./guest-flow";
+import { signSelection } from "@/lib/item-selection";
 
-const submitClass = "min-h-11 rounded-lg bg-foreground px-4 py-2 font-medium text-background";
-const inputClass = "min-h-11 w-full rounded-lg border border-zinc-400 bg-background px-3 py-2";
+const submitClass = "button button-primary";
+const inputClass = "field";
 
 type Query = { [name: string]: string | string[] | undefined };
 
@@ -90,7 +92,7 @@ function LocationChoices({ choices }: { choices: Place[] }) {
               <input type="hidden" name="label" value={place.label} />
               <input type="hidden" name="lat" value={place.lat} />
               <input type="hidden" name="lon" value={place.lon} />
-              <button className="min-h-11 rounded-lg border px-3 py-2">{place.label}</button>
+              <button className="button">{place.label}</button>
             </form>
           </li>
         ))}
@@ -115,6 +117,14 @@ export async function Discovery({ category, searchParams }: { category: Category
 
   const items = results?.status === "ok" ? results.items : [];
   const picks = await recommendations(category, session, items);
+  const flow = typeof params.flow === "string" ? params.flow : undefined;
+  const people = session && flow === "matches"
+    ? await session.supabase.rpc("discover_taste_members", { requested_category: category })
+    : null;
+  const guestItems = items.flatMap(item => {
+    const receipt = signSelection(item, "guest", `/${category}`);
+    return receipt ? [{ ...item, receipt }] : [];
+  });
   const error = results?.status === "busy" ? "MusicBrainz is busy. Wait a moment and try again."
     : results?.status === "unavailable" ? "Results are temporarily unavailable. Try again."
     : food.locationStatus === "unavailable" ? "Location search is temporarily unavailable. Try again."
@@ -127,7 +137,7 @@ export async function Discovery({ category, searchParams }: { category: Category
       {params.error === "location" && <p role="alert">Enter a valid ZIP code or city, or try your location again.</p>}
 
       {category === "food" ? (
-        <div className="space-y-4">
+        <div className="surface space-y-4">
           <form action={findFood} className="max-w-lg space-y-2">
             <input type="hidden" name="mode" value="manual" />
             <label className="block font-medium" htmlFor="food-location">U.S. ZIP code or city</label>
@@ -141,9 +151,9 @@ export async function Discovery({ category, searchParams }: { category: Category
           {food.choices && <LocationChoices choices={food.choices} />}
         </div>
       ) : (
-        <form action={`/${category}`} className="max-w-lg space-y-2">
+        <form action={`/${category}`} className="surface space-y-2">
           <label className="block font-medium" htmlFor="search">{category === "movies" ? "Movie title" : "Song title or artist"}</label>
-          <div className="flex gap-2">
+          <div className="flex max-w-2xl gap-2">
             <input id="search" name="q" type="search" className={inputClass} defaultValue={query} maxLength={100}
               required={category === "songs"} />
             <button className={submitClass}>Search</button>
@@ -153,22 +163,25 @@ export async function Discovery({ category, searchParams }: { category: Category
       )}
 
       {error && (
-        <div role="status" className="space-y-2">
+        <div role="status" className="status-panel space-y-2">
           <p>{error}</p>
           {food.locationStatus !== "empty" && <a className="underline" href={path}>Try again</a>}
         </div>
       )}
 
+      <GuestFlow key={`${category}:${flow ?? ""}`} category={category} items={guestItems} signedIn={Boolean(session)}
+        flow={flow} memberMatches={people?.data ?? []} />
+
       {picks.items.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold">Recommended for you</h2>
+          <h2 className="section-title">Recommended for you</h2>
           <ItemList items={picks.items} session={session} path={path} explanations={picks.explanations} />
         </section>
       )}
 
       {results?.status === "ok" && (
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold">
+          <h2 className="section-title">
             {category === "food" ? (food.label === "Near you" ? "Restaurants near you" : `Restaurants near ${food.label}`)
               : query ? "Search results" : category === "movies" ? "Popular movies" : "Recently rated or saved songs"}
           </h2>
