@@ -1,11 +1,14 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { destination } from "@/lib/guest";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { createSupabaseClient } from "@/lib/supabase/server";
+
+const usernameEmailDomain = "@accounts.kindred.invalid";
 
 function field(form: FormData, name: string) {
   const value = form.get(name);
@@ -18,7 +21,7 @@ function originAction(form: FormData, query: Record<string, string> = {}) {
   return new URLSearchParams({ ...(destination(category, intent) === "/account" ? {} : { category, intent }), ...query });
 }
 
-async function callback(form: FormData, purpose: "verify" | "recovery" | "oauth") {
+async function callback(form: FormData, purpose: "recovery" | "oauth") {
   const incoming = await headers();
   const host = incoming.get("host");
   const protocol = host?.startsWith("localhost:") || host?.startsWith("127.0.0.1:") ? "http:" : "https:";
@@ -53,25 +56,32 @@ export async function signIn(form: FormData) {
 
 export async function signUp(form: FormData) {
   const username = field(form, "username").trim().toLowerCase();
-  const email = field(form, "email").trim();
   const password = field(form, "password");
   const failure = `/account?${originAction(form, { mode: "signup", error: "signup" })}`;
-  if (!/^[a-z0-9_]{3,24}$/.test(username) || !email || email.length > 254 || password.length < 8) redirect(failure);
+  if (!/^[a-z0-9_]{3,24}$/.test(username) || password.length < 8 || password.length > 128) redirect(failure);
   const supabase = await createSupabaseClient(true);
-  if (!supabase) redirect(failure);
-  const { data, error } = await supabase.auth.signUp({
+  const admin = createAdminClient();
+  if (!supabase || !admin) redirect(failure);
+
+  // Supabase password auth needs an email or phone. Username accounts use an internal address.
+  const email = `${randomUUID()}${usernameEmailDomain}`;
+  const { error } = await admin.auth.admin.createUser({
     email, password,
-    options: { data: { username }, emailRedirectTo: await callback(form, "verify") },
+    email_confirm: true,
+    user_metadata: { username },
   });
   if (error) redirect(failure);
-  if (data.session) redirect(destination(field(form, "category"), field(form, "intent")));
-  redirect(`/account?${originAction(form, { notice: "verify" })}`);
+
+  if ((await supabase.auth.signInWithPassword({ email, password })).error) {
+    redirect(`/account?${originAction(form, { notice: "created" })}`);
+  }
+  redirect(destination(field(form, "category"), field(form, "intent")));
 }
 
 export async function recoverPassword(form: FormData) {
-  const email = field(form, "email").trim();
+  const email = field(form, "email").trim().toLowerCase();
   const supabase = await createSupabaseClient(true);
-  if (supabase && email && email.length <= 254) {
+  if (supabase && email && email.length <= 254 && !email.endsWith(usernameEmailDomain)) {
     await supabase.auth.resetPasswordForEmail(email, { redirectTo: await callback(form, "recovery") });
   }
   redirect(`/account?${originAction(form, { notice: "recovery" })}`);

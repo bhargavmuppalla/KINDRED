@@ -8,7 +8,7 @@ import { FeaturedMovie } from "./movie";
 import { MyRatings } from "./ratings";
 
 const errors: Record<string, string> = {
-  credentials: "Check your username or email and password. New accounts need email confirmation.",
+  credentials: "Check your username or email and password.",
   unavailable: "Sign-in is temporarily unavailable. Try again in a moment.",
   selection: "That selection expired. Refresh the page and try again.",
   update: "The movie update failed. Try again in a moment.",
@@ -22,7 +22,7 @@ const errors: Record<string, string> = {
   profile: "Couldn’t update your discovery settings. Try again.",
 };
 const notices: Record<string, string> = {
-  verify: "Check your email to confirm your account.",
+  created: "Account created. Sign in with your username and password.",
   recovery: "If an account uses that email, you’ll receive a recovery link.",
   profile: "Discovery settings saved.",
 };
@@ -107,11 +107,13 @@ async function AccountForm({ searchParams }: PageProps<"/account">) {
         <input className={inputClass} name="username" pattern="[A-Za-z0-9_]{3,24}" autoComplete="username" required />
         <span className="text-sm">3–24 letters, numbers, or underscores.</span>
       </label>}
-      <label className="block space-y-1">
-        <span>{signup ? "Recovery email" : "Email"}</span>
+      {signup ? <>
+        <PasswordField />
+        <p className="text-sm text-muted">Save your password. Accounts created with a username alone can’t reset it by email.</p>
+      </> : <label className="block space-y-1">
+        <span>Email</span>
         <input className={inputClass} type="email" name="email" autoComplete="email" maxLength={254} required />
-      </label>
-      {signup && <PasswordField />}
+      </label>}
       <button className={buttonClass}>{signup ? "Create account" : "Send recovery email"}</button>
       <Link className="block underline" href={accountMode("signin")}>Back to sign in</Link>
     </form>;
