@@ -29,8 +29,8 @@ export async function findFood(form: FormData) {
   if (!area) redirect("/food?error=location");
 
   const store = await cookies();
-  store.set("kindred-food-area", JSON.stringify(area), {
-    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/food",
+  store.set("kindred-taste-area", JSON.stringify(area), {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/",
     maxAge: 60 * 30,
   });
   redirect("/food");

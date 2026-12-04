@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
+import { foodArea, foodResults } from "@/lib/food-area";
 import { findFood } from "@/app/food/actions";
 import { DeviceLocation } from "@/app/food/device-location";
-import { findLocations, findRestaurants, point, type Place } from "@/lib/providers/geoapify";
+import { type Place } from "@/lib/providers/geoapify";
 import { getSongsById, searchSongs } from "@/lib/providers/musicbrainz";
 import { discoverMovies, getTmdbMovie } from "@/lib/providers/tmdb";
-import { record, text, type Category, type Item, type Result } from "@/lib/providers/types";
+import { text, type Category, type Item, type Result } from "@/lib/providers/types";
 import { createSupabaseClient } from "@/lib/supabase/server";
 import { Credits, ItemList, type Session } from "./items";
 import { GuestFlow } from "./guest-flow";
@@ -15,30 +15,6 @@ const submitClass = "button button-primary";
 const inputClass = "field";
 
 type Query = { [name: string]: string | string[] | undefined };
-
-async function foodArea() {
-  const area = (await cookies()).get("kindred-food-area");
-  try {
-    return record(JSON.parse(area?.value ?? "{}"));
-  } catch {
-    return {};
-  }
-}
-
-async function foodResults(area: Awaited<ReturnType<typeof foodArea>>) {
-  const query = text(area.query).slice(0, 100);
-  const center = point(area.lon, area.lat);
-  if (center) return { results: await findRestaurants(center), label: text(area.label).slice(0, 200) };
-  if (!query) return {};
-
-  const locations = await findLocations(query);
-  if (locations.status !== "ok" || locations.items.length === 0) {
-    return { locationStatus: locations.status === "ok" ? "empty" : "unavailable" };
-  }
-  if (locations.items.length > 1) return { choices: locations.items };
-  const [place] = locations.items;
-  return { results: await findRestaurants(place), label: place.label };
-}
 
 async function recentSongs(session: Session | null) {
   if (!session) return [];

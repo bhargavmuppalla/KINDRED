@@ -12,7 +12,7 @@ export default function Home() {
           <div className="hero-copy">
             <h1 id="home-title">Good taste <em>looks familiar.</em></h1>
             <p>Find movies, meals, and music you’ll love with picks from people who like what you like.</p>
-            <Link href="#browse" className="button button-primary">Explore Kindred <span aria-hidden="true" className="ml-2">↓</span></Link>
+            <Link href="/taste-matches" className="button button-primary">Find your taste matches <span aria-hidden="true" className="ml-2">→</span></Link>
           </div>
           <figure className="hero-art">
             <Image src="/kindred-pointing.webp" alt="Three Spider-Men point at each other in the Spider-Man pointing meme."

@@ -30,10 +30,11 @@ const notices: Record<string, string> = {
 const inputClass = "field";
 const buttonClass = "button button-primary";
 
-function ContextFields({ category, intent }: { category: string; intent: string }) {
+function ContextFields({ category, intent, from }: { category: string; intent: string; from: string }) {
   return <>
     <input type="hidden" name="category" value={category} />
     <input type="hidden" name="intent" value={intent} />
+    {from && <input type="hidden" name="from" value={from} />}
   </>;
 }
 
@@ -58,8 +59,9 @@ async function AccountForm({ searchParams }: PageProps<"/account">) {
   const query = await searchParams;
   const category = typeof query.category === "string" ? query.category : "";
   const intent = typeof query.intent === "string" ? query.intent : "";
-  const back = destination(category, intent);
-  const context: Record<string, string> = back === "/account" ? {} : { category, intent };
+  const from = query.from === "taste-matches" ? query.from : "";
+  const back = destination(category, intent, from);
+  const context: Record<string, string> = back === "/account" ? {} : { category, intent, ...(from ? { from } : {}) };
   const accountMode = (mode: string) => `/account?${new URLSearchParams({ ...context, mode })}`;
   const error = typeof query.error === "string" && Object.hasOwn(errors, query.error) ? errors[query.error] : null;
   const notice = typeof query.notice === "string" && Object.hasOwn(notices, query.notice) ? notices[query.notice] : null;
@@ -72,7 +74,7 @@ async function AccountForm({ searchParams }: PageProps<"/account">) {
   if (query.mode === "reset" && claims?.sub) {
     body = <form action={resetPassword} className="space-y-4">
       <h2 className="text-xl font-semibold">Set a new password</h2>
-      <ContextFields category={category} intent={intent} />
+      <ContextFields category={category} intent={intent} from={from} />
       <PasswordField />
       <button className={buttonClass}>Update password</button>
     </form>;
@@ -98,8 +100,9 @@ async function AccountForm({ searchParams }: PageProps<"/account">) {
           </label>
           <label className="flex items-center gap-2">
             <input type="checkbox" name="discoverable" defaultChecked={profile.data?.discoverable ?? false} />
-            <span>Show my display name to members with similar taste</span>
+            <span>Show me in Taste Matches</span>
           </label>
+          <p className="text-sm text-muted">When enabled, matched members can see your display name and the favorites that explain the match.</p>
           <button className={buttonClass}>Save discovery settings</button>
         </form>
         <FeaturedMovie supabase={supabase} userId={claims.sub} />
@@ -109,7 +112,7 @@ async function AccountForm({ searchParams }: PageProps<"/account">) {
     const signup = query.mode === "signup";
     body = <form action={signup ? signUp : recoverPassword} className="space-y-4">
       <h2 className="text-xl font-semibold">{signup ? "Create an account" : "Recover your password"}</h2>
-      <ContextFields category={category} intent={intent} />
+      <ContextFields category={category} intent={intent} from={from} />
       <EmailField />
       {signup && <PasswordField />}
       <button className={buttonClass}>{signup ? "Create account" : "Send recovery email"}</button>
@@ -119,7 +122,7 @@ async function AccountForm({ searchParams }: PageProps<"/account">) {
     const legacy = query.mode === "legacy";
     body = <>
       <form action={signIn} className="space-y-4">
-        <ContextFields category={category} intent={intent} />
+        <ContextFields category={category} intent={intent} from={from} />
         {legacy ? <label className="block space-y-1">
           <span>Username</span>
           <input className={inputClass} name="username" autoComplete="username" pattern="[A-Za-z0-9_]{3,24}" required />
@@ -128,7 +131,7 @@ async function AccountForm({ searchParams }: PageProps<"/account">) {
         <button className={buttonClass} type="submit">Sign in</button>
       </form>
       {!legacy && <form action={signInWithGoogle}>
-        <ContextFields category={category} intent={intent} />
+        <ContextFields category={category} intent={intent} from={from} />
         <button className="button">Continue with Google</button>
       </form>}
       {legacy ? <Link className="underline" href={accountMode("signin")}>Back to email sign-in</Link> : <div className="flex flex-wrap gap-4">
@@ -144,7 +147,7 @@ async function AccountForm({ searchParams }: PageProps<"/account">) {
       {error && <p role="alert" className="status-panel">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {body}
-      {!claims?.sub && back !== "/account" && <Link className="underline" href={destination(category, "preview")}>Keep browsing</Link>}
+      {!claims?.sub && back !== "/account" && <Link className="underline" href={destination(category, "preview", from)}>Keep browsing</Link>}
     </>
   );
 }

@@ -30,10 +30,12 @@ export function readSelection(value: string, userId: string) {
       category: Category; providerId: string; userId: string; path: string; expires: number; taste?: string;
     };
     const path = new URL(selection.path, "https://kindred.invalid");
+    const allowedPath = ["/account", `/${selection.category}`, "/taste-matches"].includes(path.pathname) ||
+      /^\/taste-matches\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(path.pathname);
     if (selection.userId !== userId || selection.expires < Date.now() ||
         !categories.includes(selection.category) || !selection.providerId ||
         selection.providerId.length > 255 || path.origin !== "https://kindred.invalid" ||
-        !["/account", `/${selection.category}`].includes(path.pathname)) return null;
+        !allowedPath) return null;
 
     return { ...selection, path: path.pathname + path.search };
   } catch {

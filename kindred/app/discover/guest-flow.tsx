@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { accountLink, type Draft, type FunnelEvent, type GuestItem, type Preview } from "@/lib/guest";
+import { accountLink, destination, type Draft, type FunnelEvent, type GuestItem, type Preview } from "@/lib/guest";
 import type { Category } from "@/lib/providers/types";
 import { getDraftMatches, getGuestPreview, measureFunnel, saveGuestRatings, startSongs } from "./guest-actions";
 
@@ -36,8 +36,8 @@ function store(key: string, data: Local) {
   } catch { return false; }
 }
 
-export function GuestFlow({ category, items, signedIn, flow, memberMatches }: {
-  category: Category; items: GuestItem[]; signedIn: boolean; flow?: string;
+export function GuestFlow({ category, items, signedIn, flow, memberMatches, from }: {
+  category: Category; items: GuestItem[]; signedIn: boolean; flow?: string; from?: "taste-matches";
   memberMatches?: { display_name: string; shared: number; agreed: number }[];
 }) {
   const key = `kindred-guest-v1:${category}`;
@@ -214,10 +214,10 @@ export function GuestFlow({ category, items, signedIn, flow, memberMatches }: {
               <div className="flex flex-wrap gap-4">
                 {signedIn ? <>
                   <button className="min-h-11 underline" onClick={() => setConfirm(true)}>Save my ratings</button>
-                  <Link className="min-h-11 py-2 underline" href={`/${category}?flow=matches`}>See who shares my taste</Link>
+                  <Link className="min-h-11 py-2 underline" href={destination(category, "matches", from)}>See who shares my taste</Link>
                 </> : <>
-                  <Link className="min-h-11 py-2 underline" href={accountLink(category, "save")}>Save my ratings</Link>
-                  <Link className="min-h-11 py-2 underline" href={accountLink(category, "matches")}>See who shares my taste</Link>
+                  <Link className="min-h-11 py-2 underline" href={accountLink(category, "save", from)}>Save my ratings</Link>
+                  <Link className="min-h-11 py-2 underline" href={accountLink(category, "matches", from)}>See who shares my taste</Link>
                 </>}
               </div>
             </div>
@@ -234,7 +234,7 @@ export function GuestFlow({ category, items, signedIn, flow, memberMatches }: {
       )}
       {stored && <Link href="/account?mode=ratings" className="block underline">My Ratings</Link>}
       {signedIn && flow !== "matches" && (!open || drafts.length < 3) &&
-        <Link className="inline-block min-h-11 py-2 underline" href={`/${category}?flow=matches`}>See who shares my taste</Link>}
+        <Link className="inline-block min-h-11 py-2 underline" href={destination(category, "matches", from)}>See who shares my taste</Link>}
       {signedIn && flow === "matches" && (
         <div className="space-y-2">
           <h3 className="font-semibold">People who share your taste</h3>

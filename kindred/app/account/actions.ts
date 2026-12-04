@@ -17,7 +17,8 @@ function field(form: FormData, name: string) {
 function originAction(form: FormData, query: Record<string, string> = {}) {
   const category = field(form, "category");
   const intent = field(form, "intent");
-  return new URLSearchParams({ ...(destination(category, intent) === "/account" ? {} : { category, intent }), ...query });
+  const from = field(form, "from");
+  return new URLSearchParams({ ...(destination(category, intent, from) === "/account" ? {} : { category, intent, ...(from === "taste-matches" ? { from } : {}) }), ...query });
 }
 
 async function callback(form: FormData, purpose: "signup" | "recovery" | "oauth") {
@@ -53,7 +54,7 @@ export async function signIn(form: FormData) {
   }
 
   if ((await supabase.auth.signInWithPassword({ email, password })).error) redirect(failure);
-  redirect(destination(field(form, "category"), field(form, "intent")));
+  redirect(destination(field(form, "category"), field(form, "intent"), field(form, "from")));
 }
 
 export async function signUp(form: FormData) {
@@ -71,7 +72,7 @@ export async function signUp(form: FormData) {
   });
   if (error) redirect(failure);
   if (!data.session) redirect(`/account?${originAction(form, { notice: "verify" })}`);
-  redirect(destination(field(form, "category"), field(form, "intent")));
+  redirect(destination(field(form, "category"), field(form, "intent"), field(form, "from")));
 }
 
 export async function recoverPassword(form: FormData) {
@@ -89,7 +90,7 @@ export async function resetPassword(form: FormData) {
   const supabase = await createSupabaseClient(true);
   if (!supabase || password.length < 8) redirect(failure);
   if ((await supabase.auth.updateUser({ password })).error) redirect(failure);
-  redirect(destination(field(form, "category"), field(form, "intent")));
+  redirect(destination(field(form, "category"), field(form, "intent"), field(form, "from")));
 }
 
 export async function signInWithGoogle(form: FormData) {

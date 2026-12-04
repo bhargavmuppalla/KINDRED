@@ -7,12 +7,12 @@ export const events = ["rating_started", "three_completed", "recommendation_view
 export type FunnelEvent = typeof events[number];
 export type Intent = "preview" | "save" | "matches";
 
-export function destination(category: unknown, intent: unknown) {
+export function destination(category: unknown, intent: unknown, from?: unknown) {
   return (category === "movies" || category === "food" || category === "songs") &&
     (intent === "preview" || intent === "save" || intent === "matches")
-    ? `/${category}?flow=${intent}` : "/account";
+    ? `/${from === "taste-matches" && category === "movies" ? from : category}?flow=${intent}` : "/account";
 }
 
-export function accountLink(category: Category, intent: Intent) {
-  return `/account?${new URLSearchParams({ category, intent })}`;
+export function accountLink(category: Category, intent: Intent, from?: "taste-matches") {
+  return `/account?${new URLSearchParams({ category, intent, ...(from ? { from } : {}) })}`;
 }
