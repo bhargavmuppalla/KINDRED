@@ -8,21 +8,22 @@ import { FeaturedMovie } from "./movie";
 import { MyRatings } from "./ratings";
 
 const errors: Record<string, string> = {
-  credentials: "Check your username or email and password.",
+  credentials: "Check your email and password. If you just signed up, confirm your email first.",
+  legacy: "Check your username and password.",
   unavailable: "Sign-in is temporarily unavailable. Try again in a moment.",
   selection: "That selection expired. Refresh the page and try again.",
   update: "The movie update failed. Try again in a moment.",
   "movie-update": "The movie update failed. Try again in a moment.",
   "sign-out": "Sign-out failed. Try again in a moment.",
-  signup: "Couldn’t create the account. Check your details or try another username.",
+  signup: "Couldn’t create the account. Check your email and password and try again.",
   reset: "Couldn’t reset the password. Request a new recovery link and try again.",
   callback: "The sign-in or recovery link couldn’t be completed. Start again in this browser.",
   cancelled: "Google sign-in was cancelled. You can keep browsing.",
-  google: "Google sign-in is unavailable. Use your username or email, or keep browsing.",
+  google: "Google sign-in is unavailable. Use your email or keep browsing.",
   profile: "Couldn’t update your discovery settings. Try again.",
 };
 const notices: Record<string, string> = {
-  created: "Account created. Sign in with your username and password.",
+  verify: "Check your email for a link to confirm your account.",
   recovery: "If an account uses that email, you’ll receive a recovery link.",
   profile: "Discovery settings saved.",
 };
@@ -34,6 +35,13 @@ function ContextFields({ category, intent }: { category: string; intent: string 
     <input type="hidden" name="category" value={category} />
     <input type="hidden" name="intent" value={intent} />
   </>;
+}
+
+function EmailField() {
+  return <label className="block space-y-1">
+    <span>Email</span>
+    <input className={inputClass} type="email" name="email" autoComplete="email" maxLength={254} required />
+  </label>;
 }
 
 function PasswordField({ existing = false }: { existing?: boolean }) {
@@ -102,40 +110,32 @@ async function AccountForm({ searchParams }: PageProps<"/account">) {
     body = <form action={signup ? signUp : recoverPassword} className="space-y-4">
       <h2 className="text-xl font-semibold">{signup ? "Create an account" : "Recover your password"}</h2>
       <ContextFields category={category} intent={intent} />
-      {signup && <label className="block space-y-1">
-        <span>Username</span>
-        <input className={inputClass} name="username" pattern="[A-Za-z0-9_]{3,24}" autoComplete="username" required />
-        <span className="text-sm">3–24 letters, numbers, or underscores.</span>
-      </label>}
-      {signup ? <>
-        <PasswordField />
-        <p className="text-sm text-muted">Save your password. Accounts created with a username alone can’t reset it by email.</p>
-      </> : <label className="block space-y-1">
-        <span>Email</span>
-        <input className={inputClass} type="email" name="email" autoComplete="email" maxLength={254} required />
-      </label>}
+      <EmailField />
+      {signup && <PasswordField />}
       <button className={buttonClass}>{signup ? "Create account" : "Send recovery email"}</button>
       <Link className="block underline" href={accountMode("signin")}>Back to sign in</Link>
     </form>;
   } else {
+    const legacy = query.mode === "legacy";
     body = <>
       <form action={signIn} className="space-y-4">
         <ContextFields category={category} intent={intent} />
-        <label className="block space-y-1">
-          <span>Username or email</span>
-          <input className={inputClass} name="identity" autoComplete="username" maxLength={254} required />
-        </label>
+        {legacy ? <label className="block space-y-1">
+          <span>Username</span>
+          <input className={inputClass} name="username" autoComplete="username" pattern="[A-Za-z0-9_]{3,24}" required />
+        </label> : <EmailField />}
         <PasswordField existing />
         <button className={buttonClass} type="submit">Sign in</button>
       </form>
-      <form action={signInWithGoogle}>
+      {!legacy && <form action={signInWithGoogle}>
         <ContextFields category={category} intent={intent} />
         <button className="button">Continue with Google</button>
-      </form>
-      <div className="flex flex-wrap gap-4">
+      </form>}
+      {legacy ? <Link className="underline" href={accountMode("signin")}>Back to email sign-in</Link> : <div className="flex flex-wrap gap-4">
         <Link className="underline" href={accountMode("signup")}>Create an account</Link>
         <Link className="underline" href={accountMode("recovery")}>Forgot password?</Link>
-      </div>
+        <Link className="underline" href={accountMode("legacy")}>Sign in with an existing username</Link>
+      </div>}
     </>;
   }
 
